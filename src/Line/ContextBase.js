@@ -2,6 +2,7 @@
  * @abstract
  *
  * A queue context knows how to fetch more items.
+ *
  * It is used maily for pagination.
  */
 class ContextBase
@@ -36,7 +37,7 @@ class ContextBase
      * @param {Object} data
      * The deserialized data.
      * @param {Object} dependencies
-     * Injected dependencies, not part of the serializatited state.
+     * Injected dependencies, not part of the serialized state.
      *
      * @returns {ContextBase}
      * The newly instantiate context.
@@ -71,8 +72,7 @@ class ContextBase
      */
     async fetchMore(queue)
     {
-        // We reached the last page,
-        // let's stop here.
+        // We reached the last page, let's stop here.
         if (this.noMore) {
             return new Promise((success, fail) => 
             {
