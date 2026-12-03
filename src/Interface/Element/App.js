@@ -14,6 +14,8 @@ import ModalPlaylistEdit    from './Component/Modal/ModalPlaylistEdit';
 import Queue                from '../../Line/Queue';
 import History              from '../../Line/History';
 import ContextFactory       from '../../Line/ContextFactory';
+import ContextPlaylist      from '../../Line/ContextPlaylist';
+import ContextSearch        from '../../Line/ContextSearch';
 import State                from '../../State/State';
 //=============================================================================
 import PlaylistItem         from './Component/PlaylistItem';
@@ -41,6 +43,9 @@ class App extends CustomElement
             history:    new State('state.history'),
         }
         this.contextFactory = new ContextFactory(this.api);
+        this.contextFactory
+            .register(ContextPlaylist)
+            .register(ContextSearch);
 
         //--------------------------------------------------
 

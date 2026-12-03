@@ -1,5 +1,3 @@
-import ContextPlaylist from './ContextPlaylist';
-import ContextSearch   from './ContextSearch';
 import Instantiator    from '../Helper/Instantiator';
 
 class ContextFactory
@@ -9,10 +7,30 @@ class ContextFactory
      *
      * @param {Api} api
      * To interface with the back-end.
+     * @param {Map} registry
+     * Map of context classes.
      */
-    constructor(api)
+    constructor(api, registry = null)
     {
         this.api = api;
+        this.registry = registry || new Map();
+    }
+
+    /**
+     * Register a Context class.
+     *
+     * Keyed by its static id().
+     *
+     * @param {ContextBase} classe
+     * The class to register.
+     *
+     * @returns {ContextFactory}
+     * Itself.
+     */
+    register(classe)
+    {
+        this.registry.set(classe.id(), classe);
+        return this;
     }
 
     /**
@@ -31,16 +49,8 @@ class ContextFactory
         }
 
         dependencies.api = this.api;
-        var classe = null;
 
-        switch (dependencies.id) {
-            case ContextPlaylist.id():
-                classe = ContextPlaylist;
-            break;
-            case ContextSearch.id():
-                classe = ContextSearch;
-            break;
-        }
+        const classe = this.registry.get(dependencies.id);
 
         if (!classe) {
             return null;
