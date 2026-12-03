@@ -15,4 +15,8 @@
 - [ ] ViewPlaylist.js: Similar to NavigationItemPlaylist.js, move those api
   calls to somewhere else.
 
-- [] Get rid of this Instantiator class.
+- [ ] Get rid of this Instantiator class.
+
+- [ ] Get rid of monkey-patches.
+  - [ ] el.getAncestor(selector) could be replaced with plain el.closest(selector)
+  
