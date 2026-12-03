@@ -1,8 +1,10 @@
 
 /**
- * The item in front is the focus.
- * It does not leave the queue until it is time 
- * for the next in line to be in focus.
+ * The item in front the queue, is the focus for reproduction.
+ *
+ * It does not leave the queue until it is time for the next one.
+ * So, DO NOT dequeue items to keep them in different place in memory.
+ * Dequeue when it is time to move the queue.
  */
 class Queue extends Array
 {
@@ -190,7 +192,7 @@ class Queue extends Array
      * Returns the next item in the queue.
      *
      * Fetches it from the server if necessary.
-     * 
+     *
      * @returns {Promise}
      * To be resolved when the back-end responds.
      */

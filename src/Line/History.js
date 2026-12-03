@@ -1,4 +1,8 @@
-
+/**
+ * Represents the reproduction history.
+ *
+ * Items that exit the queue end up here.
+ */
 class History extends Array
 {
     /**
