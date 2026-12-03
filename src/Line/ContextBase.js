@@ -29,6 +29,24 @@ class ContextBase
     }
 
     /**
+     * Instantiates a new context object.
+     *
+     * Implementation specific.
+     *
+     * @param {Object} data
+     * The deserialized data.
+     * @param {Object} dependencies
+     * Injected dependencies, not part of the serializatited state.
+     *
+     * @returns {ContextBase}
+     * The newly instantiate context.
+     */
+    static instantiate(data, dependencies)
+    {
+        return new this(false);
+    }
+
+    /**
      * Serializes the object.
      *
      * @returns {Object}
@@ -80,7 +98,7 @@ class ContextBase
      *
      * @protected
      * 
-     * By making whatever calculations it may be needed to in preparation to
+     * By making whatever calculations it may be needed in preparation to
      * fetch more items. Implementation specific.
      */
     progress()

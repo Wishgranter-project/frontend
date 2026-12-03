@@ -21,11 +21,30 @@ class ContextPlaylist extends ContextSearch
         this.playlistId = playlistId;
     }
 
+    /**
+     * @inheritdoc
+     */
     static id()
     {
         return 'playlist';
     }
 
+    /**
+     * @inheritdoc
+     */
+    static instantiate(data, dependencies)
+    {
+        return new this(
+            dependencies.api,
+            data.noMore,
+            data.queryParams,
+            data.playlistId,
+        );
+    }
+
+    /**
+     * @inheritdoc
+     */
     serialize()
     {
         return {
@@ -36,6 +55,9 @@ class ContextPlaylist extends ContextSearch
         };
     }
 
+    /**
+     * @inheritdoc
+     */
     buildSearch()
     {
         const search = super.buildSearch();

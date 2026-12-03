@@ -1,5 +1,3 @@
-import Instantiator    from '../Helper/Instantiator';
-
 class ContextFactory
 {
     /**
@@ -36,29 +34,28 @@ class ContextFactory
     /**
      * Instantiates a queue context.
      *
-     * @param {Object} dependencies
-     * The context's dependencies.
+     * @param {Object} data
+     * The context's data.
      *
      * @returns {null|ContextBase}
      * The instantiated context.
      */
-    instantiate(dependencies)
+    instantiate(data)
     {
-        if (dependencies == null) {
+        if (data == null) {
             return null;
         }
 
-        dependencies.api = this.api;
+        const dependencies = {
+            api: this.api
+        };
 
-        const classe = this.registry.get(dependencies.id);
-
+        const classe = this.registry.get(data.id);
         if (!classe) {
             return null;
         }
 
-        var inst = new Instantiator(classe, dependencies);
-        var context = inst.instantiate();
-        return context;
+        return classe.instantiate(data, dependencies);
     }
 }
 

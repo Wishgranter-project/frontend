@@ -22,11 +22,29 @@ class ContextSearch extends ContextBase
             : queryParams;
     }
 
+    /**
+     * @inheritdoc
+     */
     static id()
     {
         return 'search';
     }
 
+    /**
+     * @inheritdoc
+     */
+    static instantiate(data, dependencies)
+    {
+        return new this(
+            dependencies.api,
+            data.noMore,
+            data.queryParams,
+        );
+    }
+
+    /**
+     * @inheritdoc
+     */
     serialize()
     {
         return {
