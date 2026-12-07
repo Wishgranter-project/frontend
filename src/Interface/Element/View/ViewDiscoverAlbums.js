@@ -4,6 +4,7 @@ import AlbumCard       from '../Component/AlbumCard';
 import SingleCard      from '../Component/SingleCard';
 import Album           from '../Component/Album';
 import Queue           from '../../../Line/Queue';
+import Lineup          from '../../../Line/Lineup';
 
 /**
  * Displays a grid of search results for albums.
@@ -99,8 +100,8 @@ class ViewDiscoverAlbums extends BaseView
         var items = this.getPlayableItems();
 
         this.fireEvent('queue:intention:play-this-now', {
-            item: items[0],
-            queue: Queue.instantiate(items, null)
+            item:   items[0],
+            lineup: new Lineup(Queue.instantiate(items))
         });
     }
 

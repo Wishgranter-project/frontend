@@ -4,33 +4,32 @@
  *
  * It does not leave the queue until it is time for the next one.
  * So, DO NOT dequeue items to keep them in different place in memory.
- * Dequeue when it is time to move the queue.
+ * Dequeue when it is time to move to the next song.
  */
 class Queue extends Array
 {
     /**
      * Instantiates a new queue.
      *
+     * @public
+     *
      * @param {array} items
      * Array of playlist items.
-     * @param {ContextBase} queueContext
-     * The context of the queue.
      *
      * @returns {Queue}
      * The new queue object.
      */
-    static instantiate(items = [], queueContext)
+    static instantiate(items = [])
     {
         var queue = new Queue();
         queue.enqueue(items);
-        queue.context = queueContext;
-        queue.fetchingPromise = null;
-
         return queue;
     }
 
     /**
      * Returns the first item in the queue.
+     *
+     * @public
      *
      * @returns {Object}
      * Queue item.
@@ -48,6 +47,8 @@ class Queue extends Array
     /**
      * Returns the last item in the queue.
      *
+     * @public
+     *
      * @returns {object}
      * Queue item.
      */
@@ -60,6 +61,8 @@ class Queue extends Array
 
     /**
      * Adds item(s) to the end of the queue.
+     *
+     * @public
      *
      * @param {object|array} item
      * The items to be added.
@@ -74,6 +77,8 @@ class Queue extends Array
     /**
      * Removes the item in front ( index 0 ) and returns it.
      *
+     * @public
+     *
      * @returns {object}
      * The removed item.
      */
@@ -84,6 +89,8 @@ class Queue extends Array
 
     /**
      * Removes the item in the specified index and returns it.
+     *
+     * @public
      *
      * @param {int} index
      * The index to remove.
@@ -102,6 +109,8 @@ class Queue extends Array
     /**
      * Adds a new item to the very beginning of the queue.
      *
+     * @public
+     *
      * @param {object} item 
      * Item to be added.
      */
@@ -112,6 +121,8 @@ class Queue extends Array
 
     /**
      * Adds new item(s) to the specified position.
+     *
+     * @public
      *
      * @param {object|array} item
      * The item(s) to add to the queue.
@@ -139,6 +150,8 @@ class Queue extends Array
     /**
      * Moves a single item up or down the queue and returns it.
      *
+     * @public
+     *
      * @param {int} fromIndex
      * From pisition.
      * @param {int} intoIndex 
@@ -158,6 +171,8 @@ class Queue extends Array
 
     /**
      * Gets the position a specific item finds itself in.
+     *
+     * @public
      *
      * @param {object} item
      * Item we are looking for.
@@ -181,6 +196,8 @@ class Queue extends Array
 
     /**
      * Empties the queue.
+     *
+     * @public
      */
     clear()
     {
@@ -189,163 +206,14 @@ class Queue extends Array
     }
 
     /**
-     * Returns the next item in the queue.
-     *
-     * Fetches it from the server if necessary.
-     *
-     * @returns {Promise}
-     * To be resolved when the back-end responds.
-     */
-    async getNextInLine()
-    {
-        if (this.length >= 2) {
-            return new Promise((success, fail) =>
-            {
-                return success(this[1]);
-            });
-        }
-
-        return this.fetchMore().then( (response) => 
-        {
-            return this[1] || null;
-        });
-    }
-
-    /**
-     * Requests more items to be added to the queue.
-     *
-     * @returns {Promise}
-     * To be resolved when the back-end responds.
-     */
-    async fetchMore()
-    {
-        console.log('Queue: Searching for more content')
-
-        // Just fucking wait.
-        if (this.fetchingPromise) {
-            return this.fetchingPromise;
-        }
-
-        // No context, just return an empty array.
-        if (!this.context) {
-            return new Promise((success, fail) => 
-            {
-                success([]);
-            });
-        }
-
-        return this.fetchingPromise = 
-        this.context.fetchMore(this).then((response) => 
-        {
-            this.fetchingPromise = null;
-
-            if (response.data && response.data.length) {
-                this.enqueue(response.data);
-            } else {
-                console.log('Queue: nothig more to add to the queue');
-            }
-
-            return response;
-        });
-    }
-
-    /**
-     * Checks if the queue is shuffled.
-     *
-     * @returns {bool}
-     * True if it is shuffled.
-     */
-    isShuffled()
-    {
-        if (!this.context) {
-            return false;
-        }
-
-        if (!this.context.queryParams) {
-            return false;
-        }
-
-        return this.context.queryParams.get('shuffle') == '1';
-    }
-
-    /**
-     * Shuffles the queue.
-     *
-     * @param {bool} reset
-     * If true, removes all but the first item of the queue.
-     */
-    shuffle(reset = false)
-    {
-        if (!this.context) {
-            return;
-        }
-
-        if (!this.context.queryParams) {
-            return;
-        }
-
-        var seed = this.generateRandomSeed();
-
-        if (reset) {
-            // Leaves the first item only.
-            this.splice(1);
-        }
-
-        // set page 0 so it will begin from the first page.
-        this.context.queryParams.set('page', 0);
-        this.context.queryParams.set('orderBy', `RAND(${seed})`);
-        this.context.queryParams.set('shuffle', `1`);
-    }
-
-    /**
-     * Unshuffles the queue.
-     */
-    unshuffle()
-    {
-        if (!this.context) {
-            return;
-        }
-
-        if (!this.context.queryParams) {
-            return;
-        }
-
-        // set page 0 so it will begin from the first page.
-        this.context.queryParams.set('page', 0);
-        this.context.queryParams.delete('orderBy');
-        this.context.queryParams.delete('shuffle');
-    }
-
-    /**
-     * Generates a random seed to order the queue.
-     *
-     * @returns {string}
-     * A random seed.
-     */
-    generateRandomSeed()
-    {
-        // Generates an uuid, but it will serve for now.
-        return "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c =>
-            (+c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> +c / 4).toString(16)
-        );
-    }
-
-    /**
      * Callback invoked when the queue's contents are updated.
+     *
+     * @protected
      */
     updatedCallback()
     {
-        const options = {
-            detail: this,
-        };
-
-        const event = new CustomEvent('queue:updated', options);
-        window.document.dispatchEvent(event);
-
-        console.log('queue updated');
+        // Overwrite this.
     }
-
-    //-------------------
 
     /**
      * Adds multiple item to the queue.

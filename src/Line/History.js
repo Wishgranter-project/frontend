@@ -8,6 +8,8 @@ class History extends Array
     /**
      * Add item(s) to the history.
      *
+     * @public
+     *
      * @param {Object|Array} items
      * Items to be added.
      */
@@ -20,6 +22,8 @@ class History extends Array
 
     /**
      * Returns the most recent item added to the history.
+     *
+     * @public
      *
      * @returns {Object|null}
      * The most recent item, or null if the history is empty.
@@ -34,6 +38,8 @@ class History extends Array
     /**
      * Returns the oldest item in the history.
      *
+     * @public
+     *
      * @returns {Object|null}
      * The most oldest item, or null if the history is empty.
      */
@@ -46,6 +52,8 @@ class History extends Array
 
     /**
      * Rewinds the history by removing items from the history.
+     *
+     * @public
      *
      * @param {Int} length
      * How many items should be removed.
@@ -62,6 +70,8 @@ class History extends Array
 
     /**
      * Clears the history by emptying it.
+     *
+     * @public
      */
     clear()
     {
@@ -71,6 +81,8 @@ class History extends Array
 
     /**
      * Callback invoked when the history's contents are updated.
+     *
+     * @protected
      */
     updatedCallback()
     {
@@ -83,8 +95,6 @@ class History extends Array
 
         console.log('history updated');
     }
-
-    //-------------------
 
     /**
      * Add multiple items to the history.

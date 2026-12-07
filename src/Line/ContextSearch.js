@@ -54,20 +54,32 @@ class ContextSearch extends ContextBase
         };
     }
 
-    // protected
-    //-------------------
+    /**
+     * @inheritdoc
+     */
     progress()
     {
-        var page = parseInt(this.queryParams.get('page') || 1) + 1;
+        const page = parseInt(this.queryParams.get('page') || 1) + 1;
         this.queryParams.set('page', page);
     }
 
+    /**
+     * @inheritdoc
+     */
     async request(queue)
     {
         const search = this.buildSearch();
         return search.fetch();
     }
 
+    /**
+     * Builds a search object.
+     *
+     * @protected
+     *
+     * @returns {Search}
+     * The new search object.
+     */
     buildSearch()
     {
         const search = this.api.manageUser().collection.searchItems();

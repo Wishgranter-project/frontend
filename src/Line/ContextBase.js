@@ -11,7 +11,7 @@ class ContextBase
      * Constructor.
      *
      * @param {bool} noMore
-     * Flag to indicate if there is nothing more to load, no more pages.
+     * Indicate if we arrived at the end and there is nothing more to load.
      */
     constructor(noMore = false)
     {
@@ -20,6 +20,8 @@ class ContextBase
 
     /**
      * Returns the context's id.
+     *
+     * @public
      *
      * @returns {string}
      * The id of the context.
@@ -33,6 +35,8 @@ class ContextBase
      * Instantiates a new context object.
      *
      * Implementation specific.
+     *
+     * @public
      *
      * @param {Object} data
      * The deserialized data.
@@ -50,6 +54,8 @@ class ContextBase
     /**
      * Serializes the object.
      *
+     * @public
+     *
      * @returns {Object}
      * Plain representation of the object.
      */
@@ -64,6 +70,8 @@ class ContextBase
     /**
      * Retrieves more items to be added to the queue.
      *
+     * @public
+     *
      * @param {Queue} queue 
      * The queue.
      *
@@ -72,7 +80,7 @@ class ContextBase
      */
     async fetchMore(queue)
     {
-        // We reached the last page, let's stop here.
+        // We already reached the last page, let's stop here.
         if (this.noMore) {
             return new Promise((success, fail) => 
             {
@@ -84,7 +92,6 @@ class ContextBase
 
         return this.request(queue).then((response) => 
         {
-            // console.log(response);
             if (!response.data || response.data.length == 0) {
                 this.noMore = true;
             }

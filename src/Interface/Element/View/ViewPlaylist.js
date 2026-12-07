@@ -3,6 +3,7 @@ import SearchHeader      from '../Component/SearchHeader';
 import Events            from '../../../Helper/Events';
 import Queue             from '../../../Line/Queue';
 import ContextPlaylist   from '../../../Line/ContextPlaylist';
+import Lineup            from '../../../Line/Lineup';
 
 /**
  * Displays the contents of a playlist.
@@ -106,9 +107,9 @@ class ViewPlaylist extends ViewSearch
     {
         var context      = new ContextPlaylist(this.collection.parent.parent, false, this.hashRequest.queryParams, this.hashRequest.attributes.playlistId);
         var initialBatch = this.getPlayableItems(evt.detail.item);
-        var queue        = Queue.instantiate(initialBatch, context)
+        var queue        = Queue.instantiate(initialBatch)
         
-        evt.detail.queue = queue;
+        evt.detail.lineup = new Lineup(queue, context);
     }
 
     onItemsReordered(evt)

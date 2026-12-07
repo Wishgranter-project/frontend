@@ -19,6 +19,8 @@ class ContextFactory
      *
      * Keyed by its static id().
      *
+     * @public
+     *
      * @param {ContextBase} classe
      * The class to register.
      *
@@ -33,6 +35,8 @@ class ContextFactory
 
     /**
      * Instantiates a queue context.
+     *
+     * @public
      *
      * @param {Object} data
      * The context's data.

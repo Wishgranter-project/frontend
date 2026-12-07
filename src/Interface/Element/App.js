@@ -16,6 +16,7 @@ import History              from '../../Line/History';
 import ContextFactory       from '../../Line/ContextFactory';
 import ContextPlaylist      from '../../Line/ContextPlaylist';
 import ContextSearch        from '../../Line/ContextSearch';
+import Lineup               from '../../Line/Lineup';
 import State                from '../../State/State';
 //=============================================================================
 import PlaylistItem         from './Component/PlaylistItem';
@@ -51,14 +52,14 @@ class App extends CustomElement
 
         this.setHistory(this.loadHistory());
 
-        var queue = this.loadQueue();
-        if (this.isShuffleOn && !queue.isShuffled()) {
-            queue.shuffle();
-        } else if (!this.isShuffleOn && queue.isShuffled()) {
-            queue.unshuffle();
+        const lineup = this.loadLineup();
+        if (this.isShuffleOn && !lineup.isShuffled()) {
+            lineup.shuffle();
+        } else if (!this.isShuffleOn && lineup.isShuffled()) {
+            lineup.unshuffle();
         }
 
-        this.setQueue(this.loadQueue());
+        this.setLineup(lineup);
         this.updateReproductionTray();
     }
 
@@ -118,8 +119,8 @@ class App extends CustomElement
         window.document.addEventListener('history:updated', this.onHistoryUpdated.bind(this));
         window.document.addEventListener('queue:updated', this.onQueueUpdated.bind(this));
 
-        if (this.queue.length) {
-            this.setupItem(this.queue[0], false);
+        if (this.lineup.queue.length) {
+            this.setupItem(this.lineup.queue[0], false);
         }
 
         this.updateReproductionTray();
@@ -135,12 +136,12 @@ class App extends CustomElement
         this.state.queue.set('shuffle', 0);
         this.$refs.controls.turnShuffleOff();
 
-        if (!this.queue) {
+        if (!this.lineup) {
             return;
         }
 
-        this.queue.unshuffle();
-        this.saveQueue(this.queue);
+        this.lineup.unshuffle();
+        this.saveLineup(this.lineup);
     }
 
     turnShuffleOn()
@@ -148,12 +149,12 @@ class App extends CustomElement
         this.state.queue.set('shuffle', 1);
         this.$refs.controls.turnShuffleOn();
 
-        if (!this.queue) {
+        if (!this.lineup) {
             return;
         }
 
-        this.queue.shuffle();
-        this.saveQueue(this.queue);
+        this.lineup.shuffle();
+        this.saveLineup(this.lineup);
     }
 
     /**
@@ -204,105 +205,79 @@ class App extends CustomElement
     }
 
     /**
-     * Loads the reproduction queue from memory.
+     * Loads the reproduction lineup from memory.
      *
      * @protected
      *
-     * @returns {Queue}
-     * Queue object.
+     * @returns {Lineup}
+     * The lineup object.
      */
-    loadQueue()
+    loadLineup()
     {
-        if (!this.state.queue.get('items')) {
-            return Queue.instantiate([], null);
-        }
-
-        const context = this.loadQueueContext();
+        const serialized = this.state.queue.get('context');
         const items = this.state.queue.get('items');
 
-        return Queue.instantiate(items, context);
+        const context = !serialized
+            ? null
+            : this.contextFactory.instantiate(serialized);
+
+        const queue = !items
+            ? Queue.instantiate([])
+            : Queue.instantiate(items);
+        
+        return new Lineup(queue, context);
     }
 
     /**
-     * Commits the reproduction queue to memory.
+     * Commits the reproduction lineup to memory.
      *
      * @protected
      *
-     * @param {Queue} queue
-     * Queue object.
+     * @param {Lineup} lineup
+     * Lineup object.
      */
-    saveQueue(queue)
+    saveLineup(lineup)
     {
-        if (queue.context) {
-            this.saveQueueContext(queue.context);
+        if (lineup.context) {
+            this.state.queue.set('context', lineup.context.serialize());
         }
 
-        this.state.queue.set('items', queue);
-    }
-
-    /**
-     * Commits the queue context to memory.
-     *
-     * @protected
-     *
-     * @param {ContextBase} context
-     * Context object.
-     */
-    saveQueueContext(context)
-    {
-        this.state.queue.set('context', context.serialize());
-    }
-
-    /**
-     * Loads the queue context from memory.
-     *
-     * @protected
-     *
-     * @returns {ContextBase}
-     * Context object.
-     */
-    loadQueueContext()
-    {
-        if (!this.state.queue.get('context')) {
-            return null;
-        }
-
-        const serialized = this.state.queue.get('context');
-        return this.contextFactory.instantiate(serialized);
+        this.state.queue.set('items', lineup.queue);
     }
 
     /**
      * Clears the current queue, sets up a new one.
      *
-     * @param {Queue} newQueue
+     * @param {Lineup} newLineup
      * The new queue.
      *
      * @returns {Promise}
      * To be solved once we have media to play.
      */
-    async stopAndBeginThisNewQueue(newQueue)
+    async stopAndBeginThisNewLineup(newLineup)
     {
-        var oldQueue = this.queue;
+        var oldLineup = this.lineup;
 
-        if (oldQueue.front) {
-            this.history.add(oldQueue.front);
+        if (oldLineup.queue.front) {
+            this.history.add(oldLineup.queue.front);
         }
 
         if (this.isShuffleOn) {
-            newQueue.shuffle(true);
+            newLineup.shuffle(true);
         }
 
-        this.setQueue(newQueue);
-        this.saveQueue(newQueue);
+        this.setLineup(newLineup);
+        this.saveLineup(newLineup);
 
-        return this.playItem(this.queue.front);
+        return this.playItem(newLineup.queue.front);
     }
 
-    setQueue(queue)
+    setLineup(lineup)
     {
-        this.queue = queue;
-        if (queue.length <= 1) {
-            queue.fetchMore();
+        this.lineup = lineup;
+
+        if (this.lineup.queue.length <= 1) {
+            this.lineup.fetchMore();
         }
 
         this.updateReproductionTray();
@@ -314,14 +289,14 @@ class App extends CustomElement
             return;
         }
 
-        this.$refs.queueDisplay.refresh(this.queue, this.history);
+        this.$refs.queueDisplay.refresh(this.lineup.queue, this.history);
     }
 
     async advanceTheQueue()
     {
-        return this.queue.getNextInLine().then( (next) => 
+        return this.lineup.getNextInLine().then( (next) => 
         {
-            var current = this.queue.dequeue();
+            var current = this.lineup.queue.dequeue();
             this.history.add(current);
 
             if (!next) {
@@ -356,7 +331,7 @@ class App extends CustomElement
         var response = await this.api.discover.getAlbum(item.album, artist).fetch();
 
         // Remove the album from the queue...
-        this.queue.dequeue();
+        this.lineup.queue.dequeue();
         // and drop in its tracks
 
         var tracks = [];
@@ -368,8 +343,8 @@ class App extends CustomElement
             })
         }
 
-        this.queue.cutToTheFrontOfTheLine(tracks);
-        return this.setupItem(this.queue.front, true);
+        this.lineup.queue.cutToTheFrontOfTheLine(tracks);
+        return this.setupItem(this.lineup.queue.front, true);
     }
 
     async setupItem(item, autoPlay = true)
@@ -444,7 +419,7 @@ class App extends CustomElement
 
     onQueueUpdated(evt)
     {
-        this.saveQueue(evt.detail);
+        this.saveLineup(evt.detail);
         this.updateReproductionTray();
     }
 
@@ -488,26 +463,26 @@ class App extends CustomElement
      */
     onRequestToPlayNewItem(evt)
     {
-        var { item, queue } = evt.detail;
+        var { item, lineup } = evt.detail;
 
         console.log('-------------------------------');
         console.log('Show runner: New item selected');
 
         // Has a queue attached to it ?
-        if (queue && queue.length) {
-            this.stopAndBeginThisNewQueue(queue);
+        if (lineup && lineup.queue.length) {
+            this.stopAndBeginThisNewLineup(lineup);
 
             return;
         }
 
-        var current = this.queue.dequeue();
+        var current = this.lineup.queue.dequeue();
         if (current) {
             // Add the one in front to the history.
             this.history.add(current);
         }
 
         // Add item to the beginning of the queue.
-        this.queue.cutToTheFrontOfTheLine(item);
+        this.lineup.queue.cutToTheFrontOfTheLine(item);
         // add previous to history etc
         Array.isArray(item)
             ? this.playItem(item[0])
@@ -547,7 +522,7 @@ class App extends CustomElement
         console.log('Show runner: rewinding queue.');
 
         var previous = this.history.rewind(1)[0];
-        this.queue.cutToTheFrontOfTheLine(previous);
+        this.lineup.queue.cutToTheFrontOfTheLine(previous);
 
         this.playItem(previous);
     }
@@ -564,9 +539,9 @@ class App extends CustomElement
     {
         var { item } = evt.detail;
 
-        this.queue.length == 0
+        this.lineup.queue.length == 0
             ? this.playItem(item)
-            : this.queue.cutTheLine(item, 1);
+            : this.lineup.queue.cutTheLine(item, 1);
     }
 
     /**

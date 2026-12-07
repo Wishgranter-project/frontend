@@ -4,6 +4,7 @@ import Pagination       from '../Component/Pagination';
 import MusicPlayingView from './MusicPlayingView';
 import Queue            from '../../../Line/Queue';
 import ContextSearch    from '../../../Line/ContextSearch';
+import Lineup           from '../../../Line/Lineup';
 import SearchHelper     from '../../../Helper/SearchHelper';
 
 /**
@@ -83,9 +84,9 @@ class ViewSearch extends MusicPlayingView
     {
         var context      = new ContextSearch(this.api, false, this.hashRequest.queryParams);
         var initialBatch = this.getPlayableItems(evt.detail.item);
-        var queue        = Queue.instantiate(initialBatch, context)
+        var queue        = Queue.instantiate(initialBatch)
         
-        evt.detail.queue = queue;
+        evt.detail.lineup = new Lineup(queue, context);
     }
 
     async subRenderItems(response)
