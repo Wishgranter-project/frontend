@@ -174,6 +174,23 @@ class PlaylistItem extends ContextualElement
             }
         };
 
+        actions.findLyrics = {
+            title: 'Lyrics',
+            helpText: 'Find lyrics',
+            icon: 'fa-pencil',
+            onClick: () => 
+            {
+                var query = this.item.title + ' ';
+                if (this.item.artist) {
+                    query += Array.isArray(this.item.artist)
+                        ? this.item.artist.join(' ')
+                        : this.item.artist;
+                }
+
+                window.open('https://genius.com/search?q=' + query, '_blank');
+            }
+        };
+
         actions.removeItem = {
             title: 'Delete item',
             helpText: 'Delete item from your collection',
