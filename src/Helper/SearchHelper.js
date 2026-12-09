@@ -38,6 +38,11 @@ class SearchHelper
         if (page) {
             search.page(page);
         }
+
+        const itemsPerPage = queryParams.get('itemsPerPage') || 30;
+        if (itemsPerPage) {
+            search.itemsPerPage(itemsPerPage);
+        }
     }
 
     static getOperator(string)

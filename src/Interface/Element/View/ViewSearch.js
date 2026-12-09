@@ -102,6 +102,12 @@ class ViewSearch extends MusicPlayingView
         }
 
         this.append(this.$refs.playlist);
+
+        const olCss = this.$refs.playlist.$refs.list.classList;
+        olCss.add('text-in-columns');
+        olCss.add('text-sm-1-columns');
+        olCss.add('text-md-2-columns');
+        olCss.add('text-lg-3-columns');
     }
 
     areFiltersApplied()

@@ -4,20 +4,16 @@
     ol {
         list-style: none;
         padding: 0px;
+        margin-bottom: 10px;
     }
 
     li + li {
         margin: 0px;
     }
 
-    li:not(:first-child) {
-        .playlist-item {
-            border-top: solid 1px #272727;
-        }
-    }
-
     .playlist-item {
         align-items: stretch;
+        border-top: solid 1px #272727;
 
         button {
             opacity: 0;
@@ -28,7 +24,7 @@
         }
 
         &__body {
-            padding: 10px 0px;
+            padding: 12px 0px;
         }
 
         button {
