@@ -27,21 +27,24 @@ class QueueDisplay extends CustomElement
         this.classList.add(QueueDisplay.elementName);
 
         this.createAndAttach('div', {class: 'queue-display__drawer'}, 
-            this.$refs.content = this.create('div', {class: 'queue-display__content'}, this.$refs.hr = this.create('hr') )
+            this.$refs.content = this.create('div', {class: 'queue-display__content'}, [
+                this.$refs.history = ListOfItems.instantiate([], this.userId),
+                this.create('hr'),
+                this.subRenderQueue()
+            ])
         );
-
-        this.subRenderHistory();
-        this.subRenderQueue();
 
         this.addEventListener('list-of-items:reordered', this.onEqueueReordered.bind(this));
     }
 
-    subRenderHistory()
-    {
-        this.$refs.history = ListOfItems.instantiate([], this.userId);
-        this.$refs.hr.before(this.$refs.history);
-    }
-
+    /**
+     * Renders the queue.
+     *
+     * @protected
+     *
+     * @returns {ListOfItems}
+     * List of items element.
+     */
     subRenderQueue()
     {
         this.$refs.queued = ListOfItems.instantiate([], this.userId);
@@ -69,24 +72,48 @@ class QueueDisplay extends CustomElement
         }
         this.$refs.queued.addEventListener('context-menu:actions:invite-alter', this.onContextMenuInviteAlter.bind(this));
         this.$refs.queued.addEventListener('queue:intention:play-this-now', this.onQueueItemSelected.bind(this));
-        this.$refs.hr.after(this.$refs.queued);
+        
+        return this.$refs.queued;
     }
 
+    /**
+     * Checks if the drawer is open.
+     *
+     * @public
+     *
+     * @returns {bool}
+     * True if it is open.
+     */
     get isOpen()
     {
         return this.classList.contains('is-open')
     }
 
+    /**
+     * Opens the drawer.
+     *
+     * @public
+     */
     open()
     {
         this.classList.add('is-open');
     }
 
+    /**
+     * Closes the drawer.
+     *
+     * @public
+     */
     close()
     {
         this.classList.remove('is-open');
     }
 
+    /**
+     * Toggles the drawer between closed and open.
+     *
+     * @public
+     */
     toggle()
     {
         this.isOpen
@@ -94,6 +121,35 @@ class QueueDisplay extends CustomElement
             : this.open();
     }
 
+    /**
+     * Refreshes the contents of the drawer.
+     *
+     * @public
+     *
+     * @param {Queue} queue
+     * Queue object.
+     * @param {History} history
+     * History object.
+     */
+    refresh(queue, history)
+    {
+        this.queue = queue;
+        this.history = history;
+
+        this.$refs.queued.setItems(history);
+        this.$refs.history.setItems(history.slice().reverse());
+    }
+
+    /**
+     * Reacts to being invited to alter an item's context menu.
+     *
+     * @protected
+     *
+     * @listens context-menu:actions:invite-alter
+     * 
+     * @param {Event} evt
+     * Event
+     */
     onContextMenuInviteAlter(evt)
     {
         var el = evt.target;
@@ -127,25 +183,16 @@ class QueueDisplay extends CustomElement
         };
     }
 
-    refresh(queue, history)
-    {
-        this.queue = queue;
-        this.history = history;
-
-        this.refreshQueue(queue);
-        this.refreshHistory(history);
-    }
-
-    refreshHistory(ar)
-    {
-        this.$refs.history.setItems(ar.slice().reverse());
-    }
-
-    refreshQueue(ar)
-    {
-        this.$refs.queued.setItems(ar);
-    }
-
+    /**
+     * Event listener.
+     *
+     * @protected
+     *
+     * @listens list-of-items:reordered
+     *
+     * @param {Event} evt
+     * Event
+     */
     onEqueueReordered(evt)
     {
         var changes = evt.detail.changes;
@@ -154,6 +201,16 @@ class QueueDisplay extends CustomElement
         }
     }
 
+    /**
+     * Event listener.
+     *
+     * @protected
+     *
+     * @listens queue:intention:play-this-now
+     *
+     * @param {Event} evt
+     * Event
+     */
     onQueueItemSelected(evt)
     {
         var target = evt.target;
