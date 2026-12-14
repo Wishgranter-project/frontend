@@ -108,12 +108,12 @@ class App extends CustomElement
             'item:intention:add-to-collection':  this.onRequestToAddItemToCollection.bind(this),
 
             'playlist:newly-created':            this.onNewPlaylistCreated.bind(this),
-            'playlist:updated':                  this.onNewPlaylistUpdated.bind(this),
+            'playlist:updated':                  this.onPlaylistUpdated.bind(this),
             'playlist:intention:compose-new':    this.onRequestToComposeNewPlaylist.bind(this),
-            'playlist:intention:edit':           this.onRequestEditPlaylist.bind(this),
-            'playlist:intention:delete':         this.onRequestDeletePlaylist.bind(this),
-            'playlist:intention:download':       this.onRequestDownloadPlaylist.bind(this),
-            'gui:summon-queue':                  this.onSummonQueue.bind(this)
+            'playlist:intention:edit':           this.onRequestToEditPlaylist.bind(this),
+            'playlist:intention:delete':         this.onRequestToDeletePlaylist.bind(this),
+            'playlist:intention:download':       this.onRequestToDownloadPlaylist.bind(this),
+            'gui:summon-queue':                  this.onGuiSummonQueue.bind(this)
         });
 
         window.document.addEventListener('history:updated', this.onHistoryUpdated.bind(this));
@@ -245,33 +245,6 @@ class App extends CustomElement
         this.state.queue.set('items', lineup.queue);
     }
 
-    /**
-     * Clears the current queue, sets up a new one.
-     *
-     * @param {Lineup} newLineup
-     * The new queue.
-     *
-     * @returns {Promise}
-     * To be solved once we have media to play.
-     */
-    async stopAndBeginThisNewLineup(newLineup)
-    {
-        var oldLineup = this.lineup;
-
-        if (oldLineup.queue.front) {
-            this.history.add(oldLineup.queue.front);
-        }
-
-        if (this.isShuffleOn) {
-            newLineup.shuffle(true);
-        }
-
-        this.setLineup(newLineup);
-        this.saveLineup(newLineup);
-
-        return this.playItem(newLineup.queue.front);
-    }
-
     setLineup(lineup)
     {
         this.lineup = lineup;
@@ -312,28 +285,20 @@ class App extends CustomElement
     {
         const isAlbum = item.hasOwnProperty('album') && !item.hasOwnProperty('title');
 
-        return isAlbum
-            ? this.playAlbum(item)
-            : this.playMusic(item);
-    }
+        if (!isAlbum) {
+            return this.setupItem(item, true);
+        }
 
-    async playMusic(item)
-    {
-        return this.setupItem(item, true);
-    }
-
-    async playAlbum(item)
-    {
         var artist = Array.isArray(item.artist)
             ? item.artist[0]
             : item.artist;
 
         var response = await this.api.discover.getAlbum(item.album, artist).fetch();
 
-        // Remove the album from the queue...
+        // Remove the album from the queue ...
         this.lineup.queue.dequeue();
-        // and drop in its tracks
 
+        // ... and drop in its tracks.
         var tracks = [];
         for (var t of response.data.tracks) {
             tracks.push({
@@ -347,6 +312,19 @@ class App extends CustomElement
         return this.setupItem(this.lineup.queue.front, true);
     }
 
+    /**
+     * Set up a music to be reproduced.
+     *
+     * @protected
+     *
+     * @param {Object} item
+     * Description of a music.
+     * @param {bool} autoPlay
+     * If it should begin playing once ready.
+     *
+     * @returns {Promise}
+     * To be resolved when the server responds.
+     */
     async setupItem(item, autoPlay = true)
     {
         return this.findResourcesForMusicalItem(item).then( (response) =>
@@ -409,6 +387,16 @@ class App extends CustomElement
         });
     }
 
+    /**
+     * Event listener.
+     *
+     * @protected
+     * 
+     * @listens history:updated
+     *
+     * @param {Event} evt
+     * Event
+     */
     onHistoryUpdated(evt)
     {
         const history = evt.detail;
@@ -417,6 +405,16 @@ class App extends CustomElement
         this.updateReproductionTray();
     }
 
+    /**
+     * Event listener.
+     *
+     * @protected
+     * 
+     * @listens queue:updated
+     *
+     * @param {Event} evt
+     * Event
+     */
     onQueueUpdated(evt)
     {
         this.saveLineup(evt.detail);
@@ -427,6 +425,8 @@ class App extends CustomElement
      * Event listener.
      *
      * @protected
+     *
+     * @listens playable:ended
      *
      * @param {Event} evt
      * Event to react to.
@@ -443,6 +443,8 @@ class App extends CustomElement
      *
      * @protected
      *
+     * @listens player:intention:toggle-shuffle
+     *
      * @param {Event} evt
      * Event to react to.
      */
@@ -458,6 +460,8 @@ class App extends CustomElement
      *
      * @protected
      *
+     * @listens queue:intention:play-this-now
+     *
      * @param {Event} evt
      * Event to react to.
      */
@@ -470,7 +474,20 @@ class App extends CustomElement
 
         // Has a queue attached to it ?
         if (lineup && lineup.queue.length) {
-            this.stopAndBeginThisNewLineup(lineup);
+            
+            var oldLineup = this.lineup;
+
+            if (oldLineup.queue.front) {
+                this.history.add(oldLineup.queue.front);
+            }
+
+            if (this.isShuffleOn) {
+                lineup.shuffle(true);
+            }
+
+            this.setLineup(lineup);
+            this.saveLineup(lineup);
+            this.playItem(lineup.queue.front);
 
             return;
         }
@@ -494,6 +511,8 @@ class App extends CustomElement
      *
      * @protected
      *
+     * @listens queue:intention:forward
+     *
      * @param {Event} evt
      * Event to react to.
      */
@@ -508,6 +527,8 @@ class App extends CustomElement
      * Event listener.
      *
      * @protected
+     *
+     * @listens queue:intention:rewind
      *
      * @param {Event} evt
      * Event to react to.
@@ -532,6 +553,8 @@ class App extends CustomElement
      *
      * @protected
      *
+     * @listens queue:intention:play-it-next
+     *
      * @param {Event} evt
      * Event to react to.
      */
@@ -549,6 +572,8 @@ class App extends CustomElement
      *
      * @protected
      *
+     * @listens collection:intention:download
+     *
      * @param {Event} evt
      * Event to react to.
      */
@@ -561,6 +586,8 @@ class App extends CustomElement
      * Event listener.
      *
      * @protected
+     *
+     * @listens item:newly-created
      *
      * @param {Event} evt
      * Event to react to.
@@ -579,6 +606,8 @@ class App extends CustomElement
      * Event listener.
      *
      * @protected
+     *
+     * @listens item:updated
      *
      * @param {Event} evt
      * Event to react to.
@@ -599,6 +628,8 @@ class App extends CustomElement
      *
      * @protected
      *
+     * @listens item:intention:compose-new
+     *
      * @param {Event} evt
      * Event to react to.
      */
@@ -613,6 +644,8 @@ class App extends CustomElement
      *
      * @protected
      *
+     * @listens item:intention:edit
+     *
      * @param {Event} evt
      * Event to react to.
      */
@@ -626,6 +659,8 @@ class App extends CustomElement
      * Event listener.
      *
      * @protected
+     *
+     * @listens item:intention:delete
      *
      * @param {Event} evt
      * Event to react to.
@@ -645,6 +680,8 @@ class App extends CustomElement
      *
      * @protected
      *
+     * @listens item:intention:add-to-collection
+     *
      * @param {Event} evt
      * Event to react to.
      */
@@ -659,6 +696,8 @@ class App extends CustomElement
      *
      * @protected
      *
+     * @listens playlist:newly-created
+     *
      * @param {Event} evt
      * Event to react to.
      */
@@ -672,10 +711,12 @@ class App extends CustomElement
      *
      * @protected
      *
+     * @listens playlist:updated
+     *
      * @param {Event} evt
      * Event to react to.
      */
-    onNewPlaylistUpdated()
+    onPlaylistUpdated()
     {
         this.$refs.navMenu.refresh();
     }
@@ -684,6 +725,8 @@ class App extends CustomElement
      * Event listener.
      *
      * @protected
+     *
+     * @listens playlist:intention:compose-new
      *
      * @param {Event} evt
      * Event to react to.
@@ -699,10 +742,12 @@ class App extends CustomElement
      *
      * @protected
      *
+     * @listens playlist:intention:edit
+     *
      * @param {Event} evt
      * Event to react to.
      */
-    onRequestEditPlaylist(evt)
+    onRequestToEditPlaylist(evt)
     {
         var modal = ModalPlaylistEdit.instantiate(this.api, evt.detail.playlistId);
         this.append(modal);
@@ -713,10 +758,12 @@ class App extends CustomElement
      *
      * @protected
      *
+     * @listens playlist:intention:delete
+     *
      * @param {Event} evt
      * Event to react to.
      */
-    onRequestDeletePlaylist(evt)
+    onRequestToDeletePlaylist(evt)
     {
         if (!confirm('Are you sure you want to delete the playlist ?')) {
             return;
@@ -735,12 +782,16 @@ class App extends CustomElement
      *
      * @protected
      *
+     * @listens playlist:intention:download
+     *
      * @param {Event} evt
      * Event to react to.
      */
-    onRequestDownloadPlaylist(evt)
+    onRequestToDownloadPlaylist(evt)
     {
-        this.api.manageUser().collection.managePlaylist(evt.detail.playlistId).download();
+        this.api.manageUser()
+            .collection.managePlaylist(evt.detail.playlistId)
+            .download();
     }
 
     /**
@@ -748,10 +799,12 @@ class App extends CustomElement
      *
      * @protected
      *
+     * @listens gui:summon-queue
+     *
      * @param {Event} evt
      * Event to react to.
      */
-    onSummonQueue()
+    onGuiSummonQueue()
     {
         this.$refs.queueDisplay.toggle();
     }

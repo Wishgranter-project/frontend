@@ -136,7 +136,7 @@ class QueueDisplay extends CustomElement
         this.queue = queue;
         this.history = history;
 
-        this.$refs.queued.setItems(history);
+        this.$refs.queued.setItems(queue);
         this.$refs.history.setItems(history.slice().reverse());
     }
 

@@ -81,7 +81,7 @@ class ModalPlaylistEdit extends ModalPlaylistAdd
         this.$refs.messages.messages(response.messages);
 
         if (response.meta.statusCode == 200) {
-            alert('Edited!');
+            alert('Updated!');
             this.fireEvent('playlist:updated');
             this.remove();
         }
